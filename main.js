@@ -1,73 +1,79 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // ----- Festival countdown (June 5, 2027, 11:00 AM – 9:00 PM Central) -----
-    (function initFestivalCountdown() {
-        const roots = document.querySelectorAll('[data-festival-countdown]');
-        if (!roots.length) return;
-
-        // 11:00 AM CDT → 16:00 UTC; 9:00 PM CDT June 5 → 02:00 UTC June 6
-        const FESTIVAL_START = new Date('2027-06-05T16:00:00Z');
-        const FESTIVAL_END = new Date('2027-06-06T02:00:00Z');
-
+    // ----- Live Event Countdowns -----
+    (function initCountdowns() {
         function pad2(n) {
             return String(Math.max(0, n)).padStart(2, '0');
         }
 
-        function render() {
-            const now = new Date();
-            roots.forEach((root) => {
-                const units = root.querySelector('.countdown-units');
-                const sub = root.querySelector('.festival-countdown-sub');
-                const liveMsg = root.querySelector('[data-cd-live]');
-                const endedMsg = root.querySelector('[data-cd-ended]');
+        function createCountdown(selector, startUtc, endUtc) {
+            const roots = document.querySelectorAll(selector);
+            if (!roots.length) return;
 
-                const heading = root.querySelector('.festival-countdown-heading');
+            const START = new Date(startUtc);
+            const END = new Date(endUtc);
 
-                if (now >= FESTIVAL_END) {
-                    if (units) units.hidden = true;
-                    if (sub) sub.hidden = true;
+            function render() {
+                const now = new Date();
+                roots.forEach((root) => {
+                    const units = root.querySelector('.countdown-units');
+                    const sub = root.querySelector('.festival-countdown-sub');
+                    const liveMsg = root.querySelector('[data-cd-live]');
+                    const endedMsg = root.querySelector('[data-cd-ended]');
+                    const heading = root.querySelector('.festival-countdown-heading');
+
+                    if (now >= END) {
+                        if (units) units.hidden = true;
+                        if (sub) sub.hidden = true;
+                        if (liveMsg) liveMsg.hidden = true;
+                        if (endedMsg) endedMsg.hidden = false;
+                        if (heading) heading.hidden = true;
+                        root.classList.add('countdown--ended');
+                        return;
+                    }
+
+                    if (now >= START) {
+                        if (units) units.hidden = true;
+                        if (sub) sub.hidden = true;
+                        if (liveMsg) liveMsg.hidden = false;
+                        if (endedMsg) endedMsg.hidden = true;
+                        if (heading) heading.hidden = true;
+                        root.classList.add('countdown--live');
+                        return;
+                    }
+
+                    if (units) units.hidden = false;
+                    if (sub) sub.hidden = false;
                     if (liveMsg) liveMsg.hidden = true;
-                    if (endedMsg) endedMsg.hidden = false;
-                    if (heading) heading.hidden = true;
-                    root.classList.add('countdown--ended');
-                    return;
-                }
-
-                if (now >= FESTIVAL_START) {
-                    if (units) units.hidden = true;
-                    if (sub) sub.hidden = true;
-                    if (liveMsg) liveMsg.hidden = false;
                     if (endedMsg) endedMsg.hidden = true;
-                    if (heading) heading.hidden = true;
-                    root.classList.add('countdown--live');
-                    return;
-                }
+                    if (heading) heading.hidden = false;
+                    root.classList.remove('countdown--live', 'countdown--ended');
 
-                if (units) units.hidden = false;
-                if (sub) sub.hidden = false;
-                if (liveMsg) liveMsg.hidden = true;
-                if (endedMsg) endedMsg.hidden = true;
-                if (heading) heading.hidden = false;
-                root.classList.remove('countdown--live', 'countdown--ended');
+                    let ms = START - now;
+                    const sec = Math.floor(ms / 1000) % 60;
+                    const min = Math.floor(ms / 60000) % 60;
+                    const hr = Math.floor(ms / 3600000) % 24;
+                    const day = Math.floor(ms / 86400000);
 
-                let ms = FESTIVAL_START - now;
-                const sec = Math.floor(ms / 1000) % 60;
-                const min = Math.floor(ms / 60000) % 60;
-                const hr = Math.floor(ms / 3600000) % 24;
-                const day = Math.floor(ms / 86400000);
+                    const dEl = root.querySelector('[data-cd-days]');
+                    const hEl = root.querySelector('[data-cd-hours]');
+                    const mEl = root.querySelector('[data-cd-minutes]');
+                    const sEl = root.querySelector('[data-cd-seconds]');
+                    if (dEl) dEl.textContent = String(day);
+                    if (hEl) hEl.textContent = pad2(hr);
+                    if (mEl) mEl.textContent = pad2(min);
+                    if (sEl) sEl.textContent = pad2(sec);
+                });
+            }
 
-                const dEl = root.querySelector('[data-cd-days]');
-                const hEl = root.querySelector('[data-cd-hours]');
-                const mEl = root.querySelector('[data-cd-minutes]');
-                const sEl = root.querySelector('[data-cd-seconds]');
-                if (dEl) dEl.textContent = String(day);
-                if (hEl) hEl.textContent = pad2(hr);
-                if (mEl) mEl.textContent = pad2(min);
-                if (sEl) sEl.textContent = pad2(sec);
-            });
+            render();
+            setInterval(render, 1000);
         }
 
-        render();
-        setInterval(render, 1000);
+        // 1. CACAO Scholarship Gala: Saturday, Dec 5, 2026, 6:00 PM CST (Dec 6 00:00:00 UTC) to 10:00 PM CST (Dec 6 04:00:00 UTC)
+        createCountdown('[data-gala-countdown]', '2026-12-06T00:00:00Z', '2026-12-06T04:00:00Z');
+
+        // 2. Festival gates open: Saturday, June 5, 2027, 11:00 AM CDT (June 5 16:00:00 UTC) to 9:00 PM CDT (June 6 02:00:00 UTC)
+        createCountdown('[data-festival-countdown]', '2027-06-05T16:00:00Z', '2027-06-06T02:00:00Z');
     })();
 
     // ----- Cultural Memories slideshow (rotates every 3 seconds) -----

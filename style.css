@@ -2839,3 +2839,293 @@ body.nav-open {
         height: 44px;
     }
 }
+
+/* =========================================
+   CACAO Scholarship Gala (Feature & Events Grid)
+   ========================================= */
+.events-grid--dual {
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    max-width: 980px;
+    margin: 40px auto 0;
+    gap: 32px;
+}
+
+.event-card--flyer {
+    display: flex;
+    flex-direction: column;
+}
+
+.event-card-media {
+    position: relative;
+    background: linear-gradient(135deg, #091a28 0%, #1a3a30 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 18px;
+    min-height: 250px;
+}
+
+.event-card-media img {
+    width: auto;
+    max-width: 100%;
+    max-height: 270px;
+    height: auto;
+    object-fit: contain;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    transition: transform 0.3s ease;
+}
+
+.card:hover .event-card-media img {
+    transform: scale(1.025);
+}
+
+.event-card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.event-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 12px;
+    background: rgba(0, 108, 103, 0.12);
+    color: var(--color-primary);
+    letter-spacing: 0.3px;
+}
+
+.event-badge--gold {
+    background: rgba(255, 200, 87, 0.25);
+    color: #925c00;
+}
+
+.event-meta-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #555;
+    margin: 6px 0;
+}
+
+.event-card-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+    align-items: center;
+}
+
+/* Gala Feature Section in scholarship.html */
+.section-gala-feature {
+    background: linear-gradient(135deg, #091a28 0%, #004b49 55%, #0d2818 100%);
+    position: relative;
+    padding: 76px 0;
+    color: #ffffff;
+    border-top: 2px solid rgba(255, 200, 87, 0.35);
+    border-bottom: 2px solid rgba(255, 200, 87, 0.35);
+}
+
+.gala-feature-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--color-accent) 0%, #e5a93b 100%);
+    color: #1a1a2e;
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 6px 16px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 14px rgba(255, 200, 87, 0.35);
+}
+
+.gala-showcase-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 44px;
+    align-items: center;
+    max-width: 1080px;
+    margin: 40px auto 0;
+    text-align: left;
+}
+
+@media (max-width: 900px) {
+    .gala-showcase-grid {
+        grid-template-columns: 1fr;
+        gap: 32px;
+    }
+}
+
+.gala-flyer-frame {
+    text-align: center;
+}
+
+.gala-flyer-frame a {
+    display: inline-block;
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+    border: 2px solid rgba(255, 200, 87, 0.6);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    background: #000;
+}
+
+.gala-flyer-frame a:hover {
+    transform: translateY(-4px) scale(1.01);
+    box-shadow: 0 20px 45px rgba(255, 200, 87, 0.25);
+}
+
+.gala-flyer-image {
+    display: block;
+    max-width: 100%;
+    width: 380px;
+    height: auto;
+    object-fit: cover;
+}
+
+.gala-flyer-zoom-hint {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.75);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 12px;
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.gala-details-card {
+    background: rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 200, 87, 0.3);
+    border-radius: var(--border-radius);
+    padding: clamp(22px, 4vw, 36px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+
+.gala-meta-item {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.gala-meta-icon {
+    font-size: 1.5rem;
+    line-height: 1;
+    background: rgba(255, 200, 87, 0.15);
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 200, 87, 0.35);
+}
+
+.gala-meta-item strong {
+    display: block;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-accent);
+    margin-bottom: 4px;
+}
+
+.gala-meta-item p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 1.05rem;
+    line-height: 1.45;
+}
+
+.gala-pricing-box {
+    margin: 24px 0;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.gala-pricing-heading {
+    color: var(--color-accent);
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 14px;
+    letter-spacing: 0.03em;
+}
+
+.gala-pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 12px;
+}
+
+.gala-price-tier {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    padding: 12px 10px;
+    text-align: center;
+}
+
+.gala-price-tier--highlight {
+    background: rgba(255, 200, 87, 0.14);
+    border-color: rgba(255, 200, 87, 0.5);
+}
+
+.gala-tier-title {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.8);
+    letter-spacing: 0.05em;
+}
+
+.gala-tier-price {
+    display: block;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--color-accent);
+    margin: 4px 0 2px;
+}
+
+.gala-tier-note {
+    display: block;
+    font-size: 0.68rem;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.gala-payment-methods {
+    margin: 20px 0;
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.88);
+    line-height: 1.5;
+}
+
+.gala-payment-methods strong {
+    color: #fff;
+}
+
+.text-highlight {
+    color: var(--color-accent);
+    font-weight: 700;
+}
+
+.gala-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 24px;
+    align-items: center;
+}
+
