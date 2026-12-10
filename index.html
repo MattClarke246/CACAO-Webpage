@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CACAO — Central Alabama Caribbean American Organizations</title>
     <meta name="description" content="Central Alabama Caribbean American Organizations — Celebrating Caribbean culture and raising scholarships for Caribbean American students in Birmingham, Alabama.">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; form-action 'self'; base-uri 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com; frame-ancestors 'self'; form-action 'self'; base-uri 'self'">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=2.3">
+    <link rel="stylesheet" href="style.css?v=2.4">
     <link rel="icon" type="image/jpeg" href="assets/images/cacao-logo.jpeg">
     <link rel="apple-touch-icon" href="assets/images/cacao-logo.jpeg">
 
@@ -244,6 +244,10 @@
             </div>
             
             <form class="contact-form" id="custom-contact-form">
+                <div class="hp-trap" aria-hidden="true">
+                    <label for="contact-company-website">Company Website</label>
+                    <input type="text" id="contact-company-website" name="company_website" tabindex="-1" autocomplete="new-password">
+                </div>
                 <div class="form-group">
                     <label for="name" class="form-label">Name <span class="required">*</span></label>
                     <input type="text" id="name" name="name" placeholder="Your full name" required maxlength="100" pattern="[A-Za-z\s\-'.]{1,100}" title="Letters, spaces, hyphens, and apostrophes only">
@@ -260,6 +264,7 @@
                     <label for="message" class="form-label">Message <span class="required">*</span></label>
                     <textarea id="message" name="message" rows="5" placeholder="Tell us how we can help..." required maxlength="2000"></textarea>
                 </div>
+                <div class="turnstile-slot" data-turnstile-slot="contact"></div>
                 <button type="submit" class="btn btn-accent btn-full">Send Message</button>
             </form>
             <div id="contact-success" class="contact-form" style="display: none; text-align: center; border-color: rgba(255,199,87,0.5);">
@@ -313,6 +318,6 @@
     <button id="back-to-top" aria-label="Back to top">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
     </button>
-    <script src="main.js?v=2.3"></script>
+    <script src="main.js?v=2.4"></script>
 </body>
 </html>

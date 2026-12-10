@@ -191,45 +191,151 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // =========================================
-    // SECURITY: Contact Form Hardening
+    // SECURITY: 3-Phase Form Protection Helper
     // =========================================
 
     /**
-     * Sanitize text input — strips HTML tags to prevent XSS.
-     * This is a client-side layer; server-side sanitization is 
-     * still required when a backend is connected in Phase 5.
+     * Strip HTML tags client-side without mangling valid punctuation (&, ').
+     * Server-side sanitization and validation also run on every endpoint.
      */
     function sanitizeInput(str) {
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
+        return String(str || '').replace(/<[^>]*>/g, '');
     }
 
     // Rate-limiting: prevent form spam (1 submission per 30 seconds)
-    let lastSubmitTime = 0;
     const RATE_LIMIT_MS = 30000;
+
+    // Phase 3: Cloudflare Turnstile loader (auto-activates when configured on server)
+    const turnstileState = {
+        siteKey: null,
+        scriptLoading: false,
+        scriptReady: false,
+        widgets: new Map(), // slotName -> { widgetId, token, el }
+        pendingSlots: []
+    };
+
+    function renderTurnstileSlot(slotEl) {
+        if (!slotEl || !turnstileState.siteKey || !window.turnstile) return;
+        const slotName = slotEl.getAttribute('data-turnstile-slot') || 'default';
+        if (turnstileState.widgets.has(slotName)) return;
+
+        const entry = { widgetId: null, token: '', el: slotEl };
+        turnstileState.widgets.set(slotName, entry);
+
+        entry.widgetId = window.turnstile.render(slotEl, {
+            sitekey: turnstileState.siteKey,
+            theme: 'dark',
+            callback: function (token) {
+                entry.token = token;
+            },
+            'expired-callback': function () {
+                entry.token = '';
+            },
+            'error-callback': function () {
+                entry.token = '';
+            }
+        });
+    }
+
+    function resetTurnstileSlot(slotName) {
+        const entry = turnstileState.widgets.get(slotName);
+        if (!entry) return;
+        entry.token = '';
+        if (window.turnstile && entry.widgetId !== null) {
+            try {
+                window.turnstile.reset(entry.widgetId);
+            } catch (_err) {
+                // ignore reset errors if widget not mounted
+            }
+        }
+    }
+
+    function getTurnstileToken(slotName) {
+        if (!turnstileState.siteKey) return { required: false, token: '' };
+        const entry = turnstileState.widgets.get(slotName);
+        return { required: true, token: entry ? entry.token : '' };
+    }
+
+    (function initTurnstileIfConfigured() {
+        const slots = Array.from(document.querySelectorAll('[data-turnstile-slot]'));
+        if (!slots.length) return;
+
+        fetch('/api/security-config', { method: 'GET', cache: 'no-store' })
+            .then((res) => (res.ok ? res.json() : {}))
+            .then((cfg) => {
+                if (!cfg || !cfg.turnstileSiteKey) return;
+                turnstileState.siteKey = cfg.turnstileSiteKey;
+                turnstileState.pendingSlots = slots;
+
+                if (window.turnstile) {
+                    turnstileState.scriptReady = true;
+                    slots.forEach(renderTurnstileSlot);
+                    return;
+                }
+
+                if (turnstileState.scriptLoading) return;
+                turnstileState.scriptLoading = true;
+
+                const script = document.createElement('script');
+                script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+                script.async = true;
+                script.defer = true;
+                script.onload = function () {
+                    turnstileState.scriptReady = true;
+                    turnstileState.pendingSlots.forEach(renderTurnstileSlot);
+                };
+                document.head.appendChild(script);
+            })
+            .catch(() => {
+                // Phase 1 & Phase 2 protections remain active even if config lookup fails
+            });
+    })();
+
+    /**
+     * Attach Phase 1 behavioral signals (timing + interaction + honeypot) to a form.
+     */
+    function attachFormSecurity(formEl, slotName) {
+        const state = {
+            loadedAt: Date.now(),
+            interacted: false
+        };
+
+        const markInteracted = () => {
+            state.interacted = true;
+        };
+
+        ['focusin', 'keydown', 'input', 'change', 'pointerdown'].forEach((evt) => {
+            formEl.addEventListener(evt, markInteracted, { passive: true });
+        });
+
+        return {
+            resetTimer() {
+                state.loadedAt = Date.now();
+                state.interacted = false;
+                resetTurnstileSlot(slotName);
+            },
+            collect() {
+                const hpInput = formEl.querySelector('input[name="company_website"]');
+                const turnstile = getTurnstileToken(slotName);
+                return {
+                    company_website: hpInput ? hpInput.value : '',
+                    _formLoadedAt: state.loadedAt,
+                    _interacted: state.interacted,
+                    turnstileToken: turnstile.token,
+                    turnstileRequired: turnstile.required
+                };
+            }
+        };
+    }
+
+    let lastSubmitTime = 0;
 
     const contactForm = document.getElementById('custom-contact-form');
     if (contactForm) {
-        // Inject honeypot field (hidden from real users, catches bots)
-        const honeypot = document.createElement('input');
-        honeypot.type = 'text';
-        honeypot.name = 'website_url';
-        honeypot.id = 'hp-field';
-        honeypot.tabIndex = -1;
-        honeypot.autocomplete = 'off';
-        honeypot.style.cssText = 'position:absolute;left:-9999px;opacity:0;height:0;width:0;';
-        honeypot.setAttribute('aria-hidden', 'true');
-        contactForm.insertBefore(honeypot, contactForm.firstChild);
+        const contactSecurity = attachFormSecurity(contactForm, 'contact');
 
         contactForm.addEventListener('submit', async function (e) {
             e.preventDefault();
-
-            // Check honeypot — bots fill hidden fields
-            if (honeypot.value) {
-                console.warn('Bot submission blocked.');
-                return;
-            }
 
             // Rate limit check
             const now = Date.now();
@@ -258,6 +364,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            const security = contactSecurity.collect();
+            if (security.turnstileRequired && !security.turnstileToken) {
+                alert('Please complete the security check before submitting.');
+                return;
+            }
+
             lastSubmitTime = now;
 
             const submitBtn = contactForm.querySelector('button[type="submit"]');
@@ -273,7 +385,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({ name, email, subject, message })
+                    body: JSON.stringify({
+                        name,
+                        email,
+                        subject,
+                        message,
+                        company_website: security.company_website,
+                        _formLoadedAt: security._formLoadedAt,
+                        _interacted: security._interacted,
+                        turnstileToken: security.turnstileToken
+                    })
                 });
 
                 const payload = await response.json().catch(() => ({}));
@@ -290,7 +411,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     alert('Thank you for your message! We will get back to you soon.');
                 }
                 contactForm.reset();
+                contactSecurity.resetTimer();
             } catch (err) {
+                resetTurnstileSlot('contact');
                 const msg = err && err.message ? err.message : 'Unable to send your message right now.';
                 alert(msg + ' Please try again in a moment.');
             } finally {
@@ -310,12 +433,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeParadeBtn = document.getElementById('close-parade-modal');
     const paradeForm = document.getElementById('parade-registration-form');
     const groupFields = document.getElementById('group-fields');
+    const paradeSecurity = paradeForm ? attachFormSecurity(paradeForm, 'parade') : null;
 
     function openParadeModal() {
         if (!paradeModal) return;
         paradeModal.classList.add('is-open');
         paradeModal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
+        if (paradeSecurity) paradeSecurity.resetTimer();
     }
 
     function closeParadeModal() {
@@ -333,6 +458,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const successView = document.getElementById('parade-success');
             if (successView) successView.style.display = 'none';
             if (groupFields) groupFields.style.display = 'none';
+            if (paradeSecurity) paradeSecurity.resetTimer();
         }, 300);
     }
 
@@ -386,7 +512,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Parade form submission
     let paradeLastSubmitTime = 0;
-    if (paradeForm) {
+    if (paradeForm && paradeSecurity) {
         paradeForm.addEventListener('submit', async function (e) {
             e.preventDefault();
 
@@ -421,6 +547,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            const security = paradeSecurity.collect();
+            if (security.turnstileRequired && !security.turnstileToken) {
+                alert('Please complete the security check before submitting.');
+                return;
+            }
+
             paradeLastSubmitTime = now;
 
             const submitBtn = document.getElementById('parade-submit-btn');
@@ -434,7 +566,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 const response = await fetch('/api/parade-registration', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ firstName, lastName, email, phone, registrationType, orgName, groupSize })
+                    body: JSON.stringify({
+                        firstName,
+                        lastName,
+                        email,
+                        phone,
+                        registrationType,
+                        orgName,
+                        groupSize,
+                        company_website: security.company_website,
+                        _formLoadedAt: security._formLoadedAt,
+                        _interacted: security._interacted,
+                        turnstileToken: security.turnstileToken
+                    })
                 });
 
                 const payload = await response.json().catch(() => ({}));
@@ -446,7 +590,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Show success state
                 paradeForm.style.display = 'none';
                 document.getElementById('parade-success').style.display = 'block';
+                paradeSecurity.resetTimer();
             } catch (err) {
+                resetTurnstileSlot('parade');
                 const msg = err && err.message ? err.message : 'Unable to submit registration right now.';
                 alert(msg + ' Please try again in a moment.');
             } finally {
@@ -470,12 +616,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const membershipForm = document.getElementById('membership-registration-form');
     const membershipFormView = document.getElementById('membership-form-view');
     const membershipSuccessView = document.getElementById('membership-success');
+    const membershipSecurity = membershipForm ? attachFormSecurity(membershipForm, 'membership') : null;
 
     function openMembershipModal() {
         if (!membershipModal) return;
         membershipModal.classList.add('is-open');
         membershipModal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
+        if (membershipSecurity) membershipSecurity.resetTimer();
     }
 
     function closeMembershipModal() {
@@ -488,6 +636,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (membershipForm) membershipForm.reset();
             if (membershipFormView) membershipFormView.style.display = 'block';
             if (membershipSuccessView) membershipSuccessView.style.display = 'none';
+            if (membershipSecurity) membershipSecurity.resetTimer();
         }, 300);
     }
 
@@ -512,7 +661,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     let membershipLastSubmitTime = 0;
-    if (membershipForm) {
+    if (membershipForm && membershipSecurity) {
         membershipForm.addEventListener('submit', async function (e) {
             e.preventDefault();
 
@@ -541,6 +690,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            const security = membershipSecurity.collect();
+            if (security.turnstileRequired && !security.turnstileToken) {
+                alert('Please complete the security check before submitting.');
+                return;
+            }
+
             membershipLastSubmitTime = now;
 
             const submitBtn = document.getElementById('member-submit-btn');
@@ -554,7 +709,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 const response = await fetch('/api/membership-registration', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ firstName, lastName, email, phone, membershipPlan })
+                    body: JSON.stringify({
+                        firstName,
+                        lastName,
+                        email,
+                        phone,
+                        membershipPlan,
+                        company_website: security.company_website,
+                        _formLoadedAt: security._formLoadedAt,
+                        _interacted: security._interacted,
+                        turnstileToken: security.turnstileToken
+                    })
                 });
 
                 const payload = await response.json().catch(() => ({}));
@@ -566,7 +731,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Show success state
                 if (membershipFormView) membershipFormView.style.display = 'none';
                 if (membershipSuccessView) membershipSuccessView.style.display = 'block';
+                membershipSecurity.resetTimer();
             } catch (err) {
+                resetTurnstileSlot('membership');
                 const msg = err && err.message ? err.message : 'Unable to submit application right now.';
                 alert(msg + ' Please try again in a moment.');
             } finally {

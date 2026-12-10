@@ -1,68 +1,34 @@
 const { Resend } = require("resend");
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_REGEX = /^[\d\s\-()+.]{7,20}$/;
-
-// Server-side rate limiting (per IP, per 60 seconds)
-const rateLimitMap = new Map();
-const RATE_LIMIT_WINDOW_MS = 60000;
-const RATE_LIMIT_MAX = 3; // max 3 submissions per minute per IP
-
-function isRateLimited(ip) {
-  const now = Date.now();
-  const record = rateLimitMap.get(ip);
-  if (!record || now - record.windowStart > RATE_LIMIT_WINDOW_MS) {
-    rateLimitMap.set(ip, { windowStart: now, count: 1 });
-    return false;
-  }
-  record.count++;
-  if (record.count > RATE_LIMIT_MAX) return true;
-  return false;
-}
-
-// Strip HTML tags to prevent injection in emails
-function stripHtml(str) {
-  return String(str).replace(/<[^>]*>/g, "");
-}
-
-function parseBody(req) {
-  if (!req || !req.body) return {};
-  if (typeof req.body === "string") {
-    try {
-      return JSON.parse(req.body);
-    } catch (_err) {
-      return {};
-    }
-  }
-  return req.body;
-}
+const {
+  EMAIL_REGEX,
+  PHONE_REGEX,
+  sanitizeSingleLine,
+  runRequestPreChecks,
+  runBotProtection,
+} = require("./_lib/bot-guard");
 
 module.exports = async function handler(req, res) {
-  if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Method not allowed" });
-  }
+  const pre = await runRequestPreChecks(req, res, "parade");
+  if (!pre.ok) return;
 
-  // Reject oversized payloads (> 10 KB)
-  const contentLength = parseInt(req.headers["content-length"] || "0", 10);
-  if (contentLength > 10240) {
-    return res.status(413).json({ error: "Payload too large." });
-  }
+  const { body, ip } = pre;
+  const firstName = sanitizeSingleLine(body.firstName, 50);
+  const lastName = sanitizeSingleLine(body.lastName, 50);
+  const email = sanitizeSingleLine(body.email, 254);
+  const phone = sanitizeSingleLine(body.phone, 20);
+  const registrationType = sanitizeSingleLine(body.registrationType, 20);
+  const orgName = sanitizeSingleLine(body.orgName, 100);
+  const groupSize = sanitizeSingleLine(body.groupSize, 5);
 
-  // Server-side rate limiting
-  const clientIp = req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown";
-  if (isRateLimited(clientIp)) {
-    return res.status(429).json({ error: "Too many submissions. Please wait a minute." });
-  }
-
-  const body = parseBody(req);
-  const firstName = stripHtml(String(body.firstName || "").trim()).slice(0, 50);
-  const lastName = stripHtml(String(body.lastName || "").trim()).slice(0, 50);
-  const email = stripHtml(String(body.email || "").trim()).slice(0, 254);
-  const phone = stripHtml(String(body.phone || "").trim()).slice(0, 20);
-  const registrationType = stripHtml(String(body.registrationType || "").trim());
-  const orgName = stripHtml(String(body.orgName || "").trim()).slice(0, 100);
-  const groupSize = stripHtml(String(body.groupSize || "").trim()).slice(0, 5);
+  // Run 3-phase bot protection (honeypot/timing, heuristics, Turnstile)
+  const allowed = await runBotProtection(res, {
+    endpoint: "parade",
+    body,
+    ip,
+    names: [firstName, lastName, orgName],
+    email,
+  });
+  if (!allowed) return;
 
   // Validation
   if (!firstName || !lastName || !email || !phone || !registrationType) {
@@ -83,6 +49,10 @@ module.exports = async function handler(req, res) {
 
   if (registrationType === "group" && !orgName) {
     return res.status(400).json({ error: "Organization name is required for group registration." });
+  }
+
+  if (groupSize && (!/^\d{1,3}$/.test(groupSize) || Number(groupSize) < 1 || Number(groupSize) > 500)) {
+    return res.status(400).json({ error: "Please provide a valid group size." });
   }
 
   if (!process.env.RESEND_API_KEY) {

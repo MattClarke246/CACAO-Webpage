@@ -3129,3 +3129,28 @@ body.nav-open {
     align-items: center;
 }
 
+/* =========================================
+   Anti-Bot Form Traps & Turnstile Slots
+   ========================================= */
+.hp-trap {
+    position: absolute;
+    left: -9999px;
+    top: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.turnstile-slot:empty {
+    display: none;
+}
+
+.turnstile-slot {
+    margin: 14px 0 16px;
+    display: flex;
+    justify-content: center;
+    min-height: 65px;
+}
+
