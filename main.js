@@ -69,10 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
             setInterval(render, 1000);
         }
 
-        // 1. CACAO Scholarship Gala: Saturday, Dec 5, 2026, 6:00 PM CST (Dec 6 00:00:00 UTC) to 10:00 PM CST (Dec 6 04:00:00 UTC)
-        createCountdown('[data-gala-countdown]', '2026-12-06T00:00:00Z', '2026-12-06T04:00:00Z');
-
-        // 2. Festival gates open: Saturday, June 5, 2027, 11:00 AM CDT (June 5 16:00:00 UTC) to 9:00 PM CDT (June 6 02:00:00 UTC)
+        // Festival gates open: Saturday, June 5, 2027, 11:00 AM CDT (June 5 16:00:00 UTC) to 9:00 PM CDT (June 6 02:00:00 UTC)
         createCountdown('[data-festival-countdown]', '2027-06-05T16:00:00Z', '2027-06-06T02:00:00Z');
     })();
 
@@ -121,6 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const closeMenu = () => {
             navLinksList.classList.remove('nav-active');
             hamburger.classList.remove('toggle');
+            hamburger.setAttribute('aria-expanded', 'false');
             backdrop.classList.remove('nav-backdrop--active');
             backdrop.style.display = 'none';
             document.body.classList.remove('nav-open');
@@ -129,12 +127,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const toggleMenu = () => {
             const isOpen = navLinksList.classList.toggle('nav-active');
             hamburger.classList.toggle('toggle', isOpen);
+            hamburger.setAttribute('aria-expanded', String(isOpen));
             backdrop.classList.toggle('nav-backdrop--active', isOpen);
             backdrop.style.display = isOpen ? 'block' : 'none';
             document.body.classList.toggle('nav-open', isOpen);
         };
 
         hamburger.addEventListener('click', toggleMenu);
+        hamburger.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleMenu();
+            }
+        });
         backdrop.addEventListener('click', closeMenu);
 
         // Close menu when a link is clicked
