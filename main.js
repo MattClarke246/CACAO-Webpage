@@ -69,8 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
             setInterval(render, 1000);
         }
 
-        // Festival gates open: Saturday, June 5, 2027, 11:00 AM CDT (June 5 16:00:00 UTC) to 9:00 PM CDT (June 6 02:00:00 UTC)
-        createCountdown('[data-festival-countdown]', '2027-06-05T16:00:00Z', '2027-06-06T02:00:00Z');
+        // Countdown dates are configured here once an upcoming event date is announced.
     })();
 
     // ----- Cultural Memories slideshow (rotates every 3 seconds) -----

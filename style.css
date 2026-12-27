@@ -132,12 +132,12 @@ p.lead {
     color: rgba(255, 255, 255, 0.92);
 }
 
-/* 2027 Festival — flyer below hero; scrim + panels keep copy readable */
+/* Annual Festival — general festival backdrop; scrim + panels keep copy readable */
 .section-festival-flyer-bg {
     background-color: #120810;
-    background-image: url('assets/images/2027-festival-flyer.jpg');
+    background-image: url('assets/images/hero-carnival-new.jpg');
     background-size: cover;
-    background-position: center top;
+    background-position: center;
     background-repeat: no-repeat;
     border-top: 3px solid rgba(255, 160, 80, 0.45);
     border-bottom: 3px solid rgba(255, 107, 107, 0.35);
